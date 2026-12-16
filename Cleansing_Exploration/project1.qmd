@@ -46,6 +46,8 @@ food_categories <- data |>
   filter(Category %in% c("Dairy", "Fats and oils", "Fruits", "Grains", "Meats, eggs, and nuts", "Sugar and sweetners", "Vegetables"))
 ```
 
+The is a question often debated of when the best time of year to buy groceries is. Along with this many wonder if there may also be a best state to buy groceries as well. This study aims to look into both of these questions and give a data-backed answer for each.
+
 ```{r}
 monthly_diff <- food_categories|> 
   mutate(month = month(Date, label = T)) |> 
