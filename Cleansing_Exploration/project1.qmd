@@ -1,10 +1,10 @@
 ---
-title: "Client Report - [Insert Project Title]"
-subtitle: "Course DS 250"
-author: "[STUDENT NAME]"
+title: "Client Report - Grocery Prices"
+subtitle: "Course DS 350"
+author: "Astoria Carroll"
 format:
   html:
-    self-contained: true
+    embed-resources: true
     page-layout: full
     title-block-banner: true
     toc: true
@@ -22,7 +22,102 @@ format:
         caption: See code
 execute: 
   warning: false
-    
 ---
 
-### Paste in a template
+```{r}
+library(tidyverse)
+library(readxl)
+library(scales)
+library(USAboundaries)
+library(sf)
+library(leaflet)
+```
+
+
+```{r}
+data <- read_excel("C:/Users/Nacst/Downloads/StateAndCategory.xlsx", skip = 1, na = "NA")
+
+# cleaning, removes non-data information at the bottom
+data <- data |> 
+  slice_head(n = -5) |> 
+  mutate(Date = ymd(Date))
+
+food_categories <- data |> 
+  filter(Category %in% c("Dairy", "Fats and oils", "Fruits", "Grains", "Meats, eggs, and nuts", "Sugar and sweetners", "Vegetables"))
+```
+
+```{r}
+monthly_diff <- food_categories|> 
+  mutate(month = month(Date, label = T)) |> 
+  group_by(month, Category) |> 
+  summarise(price_diff = mean(Dollars / `Unit sales`, na.rm = TRUE), .groups = "drop")
+
+monthly_diff_overall <- food_categories|> 
+  mutate(month = month(Date, label = T),
+         Category = "Overall") |> 
+  group_by(month, Category) |> 
+  summarise(price_diff = mean(Dollars / `Unit sales`, na.rm = TRUE), .groups = "drop")
+
+overall_lab <- monthly_diff_overall |> 
+  filter(month == "Feb")
+
+ggplot(monthly_diff, aes(month, price_diff, color = Category, group = Category)) +
+  geom_line(linewidth = 0.8) + 
+  geom_line(data = monthly_diff_overall, color = "black", linewidth = 0.8) + 
+  geom_text(data = overall_lab, label = "Overall", hjust = 0.9, vjust = -1.5, color = "black") + 
+  scale_y_continuous(labels = label_currency()) + 
+  labs(
+    title = "Grocery Price per Unit Change Across the Year",
+    x = "",
+    y = "Price Per Unit"
+  ) + 
+  theme_bw()
+```
+
+This chart gives us an idea of how the prices different categories of grocery items fluctuate throughout the year. Based on this graph we can gain insights about when to shop for certain items, for instance December is the best month to be buying fats and oils but it is also when the meats, eggs, and nuts category is the most expensive. Overall we can see the month with the lowest grocery prices per unit is November, making this the ideal time to stock up on groceries.
+
+Now we know the general time of year each category is the cheapest as well as what time of year is cheapest overall, but what if instead when we wanted to see where groceries are cheapest?
+
+```{r}
+us <- us_states() |> 
+  filter(name %in% state.name,
+         name != "Hawaii",
+         name != "Alaska")
+
+state_summary <- food_categories |> 
+  group_by(State) |> 
+  summarise(price_diff = mean(Dollars / `Unit sales`, na.rm = TRUE), .groups = "drop")
+
+us_prices <- us |> 
+  left_join(state_summary, by = c("name" = "State"))
+
+ggplot(us_prices) +
+  geom_sf(aes(fill = price_diff)) + 
+  scale_fill_continuous(labels = label_currency()) + 
+  labs(
+    title = "Grocery Prices Across America",
+    fill = "Average Price per Unit"
+  ) + 
+  theme_bw() + 
+  theme(
+    axis.text = element_blank(),
+    axis.ticks = element_blank(),
+    panel.grid = element_blank()
+  )
+```
+
+This map gives us a look into average grocery prices across America. Based on this it appears that if we want to get the cheapest groceries then we should try to live in Kentucky or middle-Eastern America in general. 
+
+Based on these findings it appears that if you are looking for when to buy groceries you best bet is to aim for November. If however, you are looking for where to buy groceries the best choice is Kentucky.
+
+
+
+
+
+
+
+
+
+
+
+
